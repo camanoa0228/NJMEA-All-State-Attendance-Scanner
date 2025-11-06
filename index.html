@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Attendance QR Scanner</title>
+<style>
+  :root{
+    --bg:#f8f9fa;
+    --card:#fff;
+    --muted:#6c757d;
+    --success:#198754;
+    --danger:#dc3545;
+    --accent:#0d6efd;
+  }
+  html,body{height:100%;margin:0;font-family:system-ui,Segoe UI,Roboto,Arial;background:var(--bg);color:#111}
+  .container{max-width:820px;margin:20px auto;padding:18px}
+  header{display:flex;align-items:center;gap:12px}
+  h1{margin:0;font-size:1.2rem}
+  .card{background:var(--card);border-radius:8px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,0.06);margin-top:12px}
+  #reader{width:100%;min-height:330px;border-radius:6px;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+  button,select{padding:8px 10px;border-radius:6px;border:1px solid #dcdcdc;background:white;cursor:pointer}
+  .status{margin-top:12px;font-size:1rem}
+  .status .text{display:inline-block;padding:6px 10px;border-radius:6px}
+  .status .ok{background:rgba(25,135,84,0.12);color:var(--success);border:1px solid rgba(25,135,84,0.12)}
+  .status .err{background:rgba(220,53,69,0.08);color:var(--danger)}
+  .history{margin-top:12px;max-height:160px;overflow:auto;padding:8px;border-radius:6px;border:1px solid #eee;background:#fafafa}
+  .history li{padding:6px 4px;border-bottom:1px solid #eee;font-size:0.95rem}
+  .small{font-size:0.85rem;color:var(--muted)}
+  .muted{color:var(--muted)}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Attendance Scanner</h1>
+      <div class="small muted">Scan QR codes to log attendance</div>
+    </header>
+
+    <div class="card">
+      <!-- Html5Qrcode expects a div container; library will attach a video element -->
+      <div id="reader" aria-label="QR code scanner view">Camera preview will appear here</div>
+
+      <div class="controls">
+        <label for="cameraSelect" class="small muted">Camera:</label>
+        <select id="cameraSelect" aria-label="Camera selection"></select>
+
+        <button id="startBtn">Start</button>
+        <button id="stopBtn" disabled>Stop</button>
+
+        <div style="margin-left:auto">
+          <span class="small muted">Cooldown:</span>
+          <select id="cooldownSelect" title="Minimum ms between same-code sends">
+            <option value="1500">1.5s</option>
+            <option value="2000" selected>2s</option>
+            <option value="3000">3s</option>
+            <option value="5000">5s</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="status" id="status"><span class="text">Point camera at QR code</span></div>
+
+      <div class="card" style="margin-top:12px">
+        <div class="small muted">Recent scans</div>
+        <ul id="historyList" class="history" aria-live="polite"></ul>
+      </div>
+      <div class="small muted" style="margin-top:8px">
+        Notes: Scanner sends POST JSON to the configured script. If POST is rejected by the endpoint, the client will fall back to GET.
+      </div>
+    </div>
+  </div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
+<script>
+/*
+  Configurable values:
+   - APP_SCRIPT_URL: your Google Apps Script / server endpoint (must accept POST for best privacy).
+   - VALIDATOR_REGEX: optional regex string to validate scanned QR payloads before sending
